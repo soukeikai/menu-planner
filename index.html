@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script src="https://soukeikai.github.io/portal/gate.js" data-app="献立・食数"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>献立・食数</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+:root{ --ink:#1c2330; --sub:#5f6b7a; --line:#dfe5ec; --bg:#f5f7fa; --main:#1d5fa6; --lunch:#b4500b; --dinner:#4338a8; --kyu:#0b6b5d; --warn:#8a4b08; }
+*{ box-sizing:border-box; margin:0; padding:0; }
+body{ font-family:'Zen Kaku Gothic New',-apple-system,'Hiragino Sans','Yu Gothic UI','Meiryo',system-ui,sans-serif; color:var(--ink); background:var(--bg); font-size:15px; line-height:1.7; }
+button,input{ font:inherit; color:inherit; }
+button{ cursor:pointer; }
+:focus-visible{ outline:3px solid #7fb0e3; outline-offset:2px; }
+header{ background:#fff; border-bottom:1px solid var(--line); }
+.bar{ max-width:1240px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:16px; }
+.bar h1{ font-size:18px; letter-spacing:.04em; }
+.bar .who{ margin-left:auto; font-size:13px; color:var(--sub); }
+.link{ border:none; background:none; color:var(--main); font-size:13px; font-weight:700; text-decoration:none; padding:8px 4px; }
+main{ max-width:1240px; margin:0 auto; padding:20px 20px 60px; }
+.demo{ background:#fff4e2; color:var(--warn); text-align:center; font-weight:700; font-size:14px; padding:8px; }
+.top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.top h2{ font-size:24px; min-width:172px; text-align:center; font-variant-numeric:tabular-nums; }
+.btn{ min-height:44px; min-width:44px; padding:0 16px; border:1px solid #c9d3de; background:#fff; border-radius:10px; font-weight:700; font-size:14px; }
+.btn:hover{ background:#eef3f9; }
+.btn.pri{ background:var(--main); border-color:var(--main); color:#fff; } .btn.pri:hover{ background:#174d87; }
+.sp{ flex:1; }
+.buf{ display:flex; align-items:center; gap:12px; font-size:14px; color:var(--sub); flex-wrap:wrap; }
+.buf label{ display:flex; align-items:center; gap:5px; }
+.buf input{ width:58px; height:44px; text-align:center; border:1px solid #c9d3de; border-radius:10px; background:#fff; font-weight:700; }
+.msg{ padding:12px 16px; border-radius:10px; background:#fff4e2; color:var(--warn); font-size:14px; margin-bottom:14px; }
+.cal{ display:grid; background:var(--line); gap:1px; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.cal .h{ background:#fff; text-align:center; font-weight:700; font-size:13px; color:var(--sub); padding:8px 0; }
+.cal .e{ background:#fafbfc; }
+.day{ display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; border:none; background:#fff; text-align:left; padding:10px 12px 12px; min-height:138px; }
+.day:hover{ background:#f3f8fd; } .day:focus-visible{ outline-offset:-3px; }
+.day.past{ background:#f4f6f8; } .day.today{ box-shadow:inset 0 0 0 2px var(--main); }
+.dt{ display:flex; align-items:baseline; gap:8px; font-weight:700; font-size:15px; margin-bottom:4px; } .dt small{ font-weight:500; font-size:12px; color:var(--sub); } .dt .wd{ display:none; }
+.r{ display:grid; grid-template-columns:36px 44px 1fr; align-items:baseline; line-height:1.5; }
+.r i{ font-style:normal; font-size:13px; font-weight:700; } .r b{ font-size:21px; text-align:right; font-variant-numeric:tabular-nums; } .r em{ font-style:normal; font-size:12px; color:var(--sub); padding-left:8px; }
+.l i{ color:var(--lunch); } .d i{ color:var(--dinner); } .k i{ color:var(--kyu); }
+.r.zero b{ color:#a3adb9; font-weight:500; }
+.note{ font-size:12px; color:var(--warn); margin-top:4px; line-height:1.5; }
+.sum{ margin-top:14px; font-size:15px; } .sum b{ font-size:18px; }
+details{ margin-top:26px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:4px 18px; } summary{ min-height:44px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
+.scroll{ overflow-x:auto; } table{ border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; } th,td{ padding:8px 10px; border-top:1px solid var(--line); font-size:14px; text-align:right; white-space:nowrap; } th:first-child,td:first-child{ text-align:left; } th{ color:var(--sub); font-size:13px; border-top:none; }
+details p{ font-size:13px; color:var(--sub); padding:10px 0 14px; }
+dialog{ margin:auto; border:none; border-radius:16px; padding:22px; width:min(480px,calc(100vw - 24px)); max-height:90vh; overflow:auto; color:var(--ink); } dialog::backdrop{ background:rgba(20,30,45,.45); }
+dialog h3{ font-size:19px; margin-bottom:8px; } dialog td:last-child{ text-align:left; color:var(--sub); font-size:13px; } dialog .tot td{ font-weight:700; border-top:2px solid var(--ink); }
+dialog .avg{ font-size:13px; color:var(--sub); margin:8px 0 0; }
+.fix{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 18px; } .fix label{ font-size:13px; font-weight:700; } .fix input{ width:100%; height:46px; border:1px solid #c9d3de; border-radius:10px; padding:0 12px; font-size:18px; }
+.act{ display:flex; gap:10px; justify-content:flex-end; }
+#wait{ text-align:center; padding:90px 20px; color:var(--sub); }
+@media (max-width:760px){
+  main{ padding:14px 12px 50px; } .bar{ padding:10px 14px; gap:10px; } .top h2{ order:-1; width:100%; text-align:left; font-size:21px; }
+  .cal{ grid-template-columns:1fr !important; } .cal .h,.cal .e{ display:none; }
+  .day{ min-height:0; } .day .rows{ display:grid; grid-template-columns:repeat(3,1fr); } .r{ grid-template-columns:auto auto; justify-content:start; gap:6px; } .r em{ grid-column:1/-1; padding:0; } .dt .wd{ display:inline; }
+}
+@media print{
+  @page{ size:A4 landscape; margin:9mm; }
+  body{ background:#fff; } header,.top .btn,.buf,details,.msg,.sp{ display:none !important; } main{ padding:0; max-width:none; } .top{ margin-bottom:6px; } .top h2{ font-size:18px; } .top h2::after{ content:'　食数の予測'; }
+  .cal{ border-radius:0; background:#888; border-color:#888; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .day{ min-height:0; padding:4px 8px; break-inside:avoid; } .day.today{ box-shadow:none; } .r{ line-height:1.3; } .r b{ font-size:15px; } .cal .h{ padding:2px 0; } .sum{ margin-top:6px; }
+}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>見本の画面です（架空の数。保存されません）</div>
+<header><div class="bar"><h1>献立・食数</h1><span class="who" id="who"></span><a class="link" href="https://soukeikai.github.io/portal/">ポータルへ</a><button class="link" id="out">ログアウト</button></div></header>
+<main>
+  <div id="wait">読み込んでいます…</div>
+  <div id="app" hidden>
+    <div class="top">
+      <button class="btn" id="prev" aria-label="前の月">←</button><h2 id="ttl"></h2><button class="btn" id="next" aria-label="次の月">→</button>
+      <button class="btn" id="now">今月</button>
+      <span class="sp"></span>
+      <div class="buf"><span>平均に足す数</span><label>昼<input type="number" min="0" max="99" inputmode="numeric" data-b="lunch"></label><label>夕<input type="number" min="0" max="99" inputmode="numeric" data-b="dinner"></label><label>給食<input type="number" min="0" max="99" inputmode="numeric" data-b="kyu"></label></div>
+      <button class="btn" id="print">印刷</button>
+    </div>
+    <div class="msg" id="msg" hidden></div>
+    <div class="cal" id="cal"></div>
+    <p class="sum" id="sum"></p>
+    <details><summary>平均の中身と、数の出し方</summary><div class="scroll" id="avg"></div>
+      <p>昼・夕（お弁当）：お弁当アプリの注文をそのまま読みます。もう届いている数・定期の数・個人注文は、その数を使います。まだ届いていない事業所は、同じ曜日の最近8回の平均です。合計を切り上げて「平均に足す数」を足します。「この日はいらない」・お休み日・祝日は自動で引かれます。きょうの分は、全部届いたら足さずにその数になります。<br>給食：出欠アプリの出勤予定の人数です（過ぎた日は記録の人数）。職員の給食は入っていません。</p></details>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+
+<script id="calc">
+/* 数の計算（画面とは切り離す）。お弁当アプリの getFacilityDay / calcMemberTotals / isPersonalDateOn、
+   出欠アプリの isOpenDay / plannedForDate / effectiveDay と同じ決まり。あちらを変えたら、ここも合わせる。 */
+const pad = n => String(n).padStart(2, '0');
+const toStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const dowOf = s => new Date(s + 'T00:00:00').getDay();
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return toStr(d); };
+const list = x => (Array.isArray(x) ? x : Object.values(x || {})).filter(v => v != null);
+const inTerm = (terms, date) => list(terms).some(s => date >= s.from && date <= s.to);
+const N_AVG = 8;   // 平均に使う回数
+const HOLIDAYS = new Set(['2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23','2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23']);
+
+// cut：この日から先は予測（前の日までは実績）
+function makeCalc(D, cut) {
+  const orders = D.orders || {}, tmpls = D.templates || {}, members = D.members || {}, personal = D.personal || {}, scheds = D.schedules || {}, closed = D.closed || {};
+  const facs = list(D.facs);
+  const isClosed = d => closed[d] !== undefined;
+  const tot = m => (m?.s || 0) + (m?.r || 0) + (m?.l || 0) + (m?.t || 0);
+  const pick = (hist, date) => { let r = null; [...list(hist)].sort((a, b) => a.from < b.from ? -1 : 1).forEach((e, i) => { if (!i || e.from <= date) r = e; }); return r; };
+  const tmplAt = (f, date) => { const t = tmpls[f], h = t && pick(t.history, date); return h ? { ...t, ...h } : t; };
+
+  function memberTotals(f, date, ovs) {
+    const t = tmplAt(f, date) || {}; let l = 0, d = 0;
+    Object.entries(members[f] || {}).forEach(([id, m]) => {
+      const ov = ovs[id] || {};
+      if (ov.cancelled || (m.exitDate && date >= m.exitDate) || (m.entryDate && date < m.entryDate) || inTerm(m.suspensions, date)) return;
+      const z = pick(m.sizeHistory, date) || { lunchSize: m.lunchSize || 'r', dinnerSize: m.dinnerSize || 'r', dinnerCount: m.dinnerCount || 1 };
+      const ls = (ov.lunch !== undefined ? ov.lunch : z.lunchSize) || '', ds = (ov.dinner !== undefined ? ov.dinner : z.dinnerSize) || '';
+      if (t.serves_lunch !== false && 'srl'.includes(ls) && ls) l += ov.lunchCount !== undefined ? ov.lunchCount : 1;
+      if (t.serves_dinner !== false && 'srl'.includes(ds) && ds) d += ov.dinnerCount !== undefined ? ov.dinnerCount : (z.dinnerCount || 1);
+    });
+    return { l, d };
+  }
+  // その事業所の、分かっている数（まだ分からなければ null）
+  function facilityDay(fac, date) {
+    const f = fac.name, ent = orders[date]?.[f], tm = tmpls[f], has = !!(ent && (ent.lunch || ent.dinner));
+    const managed = fac.isRepeat && Object.keys(members[f] || {}).length > 0;
+    let sch = false, t = null;
+    if (fac.isRepeat && tm) { t = tmplAt(f, date) || tm; sch = list(t.days || [0,1,2,3,4,5,6]).includes(dowOf(date)) && !inTerm(tm.suspensions, date); }
+    if (isClosed(date) && !has) return null;
+    if (managed && !(has && ent.corrected)) return sch || has ? { ...memberTotals(f, date, ent?.members || {}), how: has ? '届いた数' : '定期' } : null;
+    if (has) return { l: tot(ent.lunch), d: tot(ent.dinner), how: '届いた数' };
+    if (!sch) return null;
+    return { l: t.serves_lunch !== false ? tot(t.lunch) : 0, d: t.serves_dinner !== false ? tot(t.dinner) : 0, how: '定期' };
+  }
+
+  // ── 個人注文 ──
+  const MEALS = ['lunch', 'dinner'];
+  const poStart = (id, p) => { const m = id.match(/^po_(\d{13})$/); return p.startDate || (m ? toStr(new Date(+m[1])) : ''); };
+  const mealSc = (sc, meal) => sc?.[meal] || sc;
+  const submitted = (p, sc) => p.scheduleType !== 'monthly' || (!!sc && (sc.submitted !== undefined ? sc.submitted === true : MEALS.some(m => list(mealSc(sc, m)?.dates).length > 0)));
+  function poOn(id, p, date, meal) {
+    if (!p['serves_' + meal] || isClosed(date) || inTerm(p.suspensions, date)) return false;
+    const st = poStart(id, p); if (st && date < st) return false;
+    const ms = mealSc(scheds[id]?.[date.slice(0, 7)], meal);
+    if (list(ms?.cancelledDates).includes(date)) return false;
+    if (p.scheduleType === 'monthly') return list(ms?.dates).includes(date);
+    return list(p.days || [1,2,3,4,5]).includes(dowOf(date)) || list(ms?.addedDates).includes(date);
+  }
+  function personalDay(date) {
+    const r = { l: 0, d: 0, guess: false };
+    Object.entries(personal).forEach(([id, p]) => {
+      const wait = date >= cut && !isClosed(date) && !inTerm(p.suspensions, date) && !submitted(p, scheds[id]?.[date.slice(0, 7)]);
+      MEALS.forEach(meal => {
+        let v = poOn(id, p, date, meal) ? 1 : 0;
+        if (wait && p['serves_' + meal]) {   // 月の予定がまだ出ていない人は、最近の同じ曜日の割合で見込む
+          const ds = sameDow(date).filter(k => k >= poStart(id, p) && submitted(p, scheds[id]?.[k.slice(0, 7)])).slice(0, N_AVG);
+          v = ds.length ? ds.filter(k => poOn(id, p, k, meal)).length / ds.length : 0; if (v) r.guess = true;
+        }
+        r[meal === 'lunch' ? 'l' : 'd'] += v;
+      });
+    });
+    return r;
+  }
+
+  // ── 平均 ── 同じ曜日の、お弁当があった日（新しい順）。お休み日と、どこも頼んでいない日（祝日など）は数えない
+  const first = Object.keys(orders).sort()[0] || cut;
+  const facDays = k => facs.filter(f => !f.isRepeat).some(f => { const e = orders[k]?.[f.name]; return e && tot(e.lunch) + tot(e.dinner) > 0; });
+  const memo = {};
+  function sameDow(date) {
+    const w = dowOf(date); if (memo[w]) return memo[w];
+    const out = []; let k = addDays(cut, -1); while (dowOf(k) !== w) k = addDays(k, -1);
+    for (; k >= first; k = addDays(k, -7)) if (!isClosed(k) && facDays(k)) out.push(k);
+    return memo[w] = out;
+  }
+  function average(fac, w) {
+    let k = cut; while (dowOf(k) !== w) k = addDays(k, 1);
+    const sets = fac.orderDays && list(fac.orderDays);
+    if (sets && !sets.includes(w)) return { l: 0, d: 0, n: 0, skip: true };
+    const ds = sameDow(k).filter(x => !orders[x]?.[fac.name]?.none).slice(0, N_AVG);
+    const got = ds.map(x => orders[x]?.[fac.name]).filter(e => e && tot(e.lunch) + tot(e.dinner) > 0);
+    // 頼む曜日と決まっているか、半分以上頼んでいれば「頼んだ日」の平均。たまにだけなら全部の日でならす
+    const n = sets || got.length * 2 >= ds.length ? got.length : ds.length;
+    return n ? { l: got.reduce((a, e) => a + tot(e.lunch), 0) / n, d: got.reduce((a, e) => a + tot(e.dinner), 0) / n, n: got.length } : { l: 0, d: 0, n: 0 };
+  }
+
+  // ── 給食（出欠アプリ） ──
+  const A = D.att, recs = A?.fa_records || {}, mems = list(A?.fa_members), leaves = list(A?.fa_leaves), plan = A?.fa_weeklyplan || {}, pov = A?.fa_planoverrides || {}, oov = A?.fa_openoverrides || {};
+  const isOpen = d => oov[d] != null ? !!oov[d] : ![0, 6].includes(dowOf(d)) && !HOLIDAYS.has(d);
+  function comes(m, date) {
+    const j = String(m.joinedAt || '').slice(0, 10), l = String(m.leftAt || '').slice(0, 10);
+    if ((j && date < j) || (l && date > l) || !isOpen(date)) return false;
+    const ov = pov[m.id + '|' + date]; if (ov) return (ov.pattern || 'off') !== 'off';
+    if (leaves.some(x => x.memberId === m.id && x.from <= date && date <= x.to)) return false;
+    const c = plan[m.id]?.[dowOf(date)]; if (!c) return false;
+    if (Array.isArray(c.weeks) && c.weeks.length && !c.weeks.includes(Math.floor((+date.slice(8) - 1) / 7) + 1)) return false;
+    return c.pattern !== 'off';
+  }
+  const kyuCount = date => mems.filter(m => { const r = recs[m.id + '__' + date]; return r ? (r.mealEaten != null ? !!r.mealEaten : (r.pattern || 'off') !== 'off') : comes(m, date); }).length;
+  const kyuMemo = {};
+  function kyuAvg(w) {
+    if (!A) return null; if (kyuMemo[w] !== undefined) return kyuMemo[w];
+    const days = new Set(Object.keys(recs).map(k => k.split('__')[1])), v = [];
+    let k = addDays(cut, -1); while (dowOf(k) !== w) k = addDays(k, -1);
+    for (let i = 0; i < 26 && v.length < N_AVG; i++, k = addDays(k, -7)) if (days.has(k)) { const c = kyuCount(k); if (c) v.push(c); }
+    return kyuMemo[w] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+
+  // ── 1日ぶん ──
+  const up = x => Math.ceil(x - 1e-9);
+  function day(date, buf, over) {
+    const past = date < cut, w = dowOf(date), rows = [], none = [];
+    facs.forEach(fac => {
+      const ent = orders[date]?.[fac.name], fd = facilityDay(fac, date);
+      if (fd) return rows.push({ name: fac.name, ...fd });
+      if (ent?.none) { none.push(fac.name); return rows.push({ name: fac.name, l: 0, d: 0, how: 'いらない' }); }
+      if (past || isClosed(date) || fac.isRepeat) return rows.push({ name: fac.name, l: 0, d: 0, how: isClosed(date) ? 'お休み' : past ? '注文なし' : '頼まない曜日' });
+      if (HOLIDAYS.has(date)) return rows.push({ name: fac.name, l: 0, d: 0, how: '祝日' });   // 祝日は、これまで注文が来ていない
+      const a = average(fac, w); rows.push({ name: fac.name, l: a.l, d: a.d, how: a.skip ? '頼まない曜日' : a.n ? '平均' : '記録がまだない' });
+    });
+    if (Object.keys(personal).length) { const p = personalDay(date); rows.push({ name: '個人注文', l: p.l, d: p.d, how: p.guess ? '予定がまだの人は見込み' : isClosed(date) ? 'お休み' : '予定どおり' }); }
+    const base = { lunch: rows.reduce((a, r) => a + r.l, 0), dinner: rows.reduce((a, r) => a + r.d, 0), kyu: A ? kyuCount(date) : null };
+    const o = (over || {})[date] || {}, out = { date, past, rows, none, closed: isClosed(date) ? closed[date] || 'お休み' : '', holiday: HOLIDAYS.has(date), base, auto: {} };
+    // きょうの分がもう全部届いていれば、足さずにその数を出す
+    out.settled = past || (date === cut && !rows.some(r => r.how === '平均' || r.how === '記録がまだない'));
+    ['lunch', 'dinner', 'kyu'].forEach(k => {
+      const b = base[k], auto = b == null ? null : past || b < 1e-9 || (out.settled && k !== 'kyu') ? up(b) : up(b) + (Number(buf?.[k]) || 0);
+      out.auto[k] = auto; out[k] = o[k] != null ? { v: o[k], fix: true } : { v: auto, fix: false };
+    });
+    return out;
+  }
+  return { day, average, kyuAvg, facs, facilityDay, personalDay };
+}
+</script>
+
+<script>
+/* ── 設定 ── */
+const FB_DB_URL = 'https://bento-order-2f1f9-default-rtdb.asia-southeast1.firebasedatabase.app';
+const FB_WEB_KEY = 'AIzaSyAKoVRLrtCRmEc7BFF_NCOzOhsARmsp8IY';   // 秘密の鍵ではなく、プロジェクトの名札（社内販売と同じ）
+const FB_AUTH_DOMAIN = 'bento-order-2f1f9.firebaseapp.com';
+const ATT_URL = 'https://script.google.com/macros/s/AKfycby6rOfnsYsrTJLw4ETbp5QtVApkwYm_i2A4P_78JF87ieMXXXgFD8UmlRYpIV8rqzhVEg/exec';   // 出欠席管理アプリの受付係（読むだけ）
+const NODE = 'meal_forecast';   // このアプリの置き場所（足す数・手で直した数だけ。個人情報は入れない）
+const USE_DEPTS = ['サヴァ'];
+const IS_LOCAL = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+const DEMO = IS_LOCAL || new URLSearchParams(location.search).has('demo');
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const DOW = '日月火水木金土', NAMES = { lunch: '昼', dinner: '夕', kyu: '給食' };
+const D = {}; let CONF = {}, calc = null, attMsg = '', saveMsg = '', booted = false;
+const buf = () => ({ lunch: 3, dinner: 3, kyu: 0, ...(CONF.buf || {}) });
+const cutDay = () => toStr(new Date());   // きょうから先が予測。前の日までは実績
+let ym = (() => { const n = new Date(); if (n.getDate() >= 25) n.setMonth(n.getMonth() + 1, 1); return toStr(n).slice(0, 7); })();   // 25日を過ぎたら来月から見せる
+
+/* ── 画面 ── */
+function render() {
+  if (!booted) return;
+  calc = makeCalc(D, cutDay());
+  const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), today = toStr(new Date()), days = [];
+  for (let i = 1; i <= last; i++) days.push(calc.day(ym + '-' + pad(i), buf(), CONF.over));
+  const has = w => days.some(x => dowOf(x.date) === w && ['lunch', 'dinner', 'kyu'].some(k => x[k].v));
+  const cols = [1,2,3,4,5, ...[6,0].filter(has)];
+  $('ttl').textContent = `${y}年${m}月`;
+  $('cal').style.gridTemplateColumns = `repeat(${cols.length},minmax(0,1fr))`;
+  let h = cols.map(c => `<div class="h">${DOW[c]}</div>`).join(''), week = {};
+  const flush = () => { if (cols.some(c => week[c])) h += cols.map(c => week[c] ? cell(week[c], today) : '<div class="e"></div>').join(''); week = {}; };
+  days.forEach(x => { const w = dowOf(x.date); if (w === 1) flush(); week[w] = x; }); flush();
+  $('cal').innerHTML = h;
+  const s = k => days.filter(x => cols.includes(dowOf(x.date))).reduce((a, x) => a + (x[k].v || 0), 0);
+  $('sum').innerHTML = `この月の合計　昼 <b>${s('lunch')}</b>　夕 <b>${s('dinner')}</b>　給食 <b>${D.att ? s('kyu') : '—'}</b>`;
+  document.querySelectorAll('[data-b]').forEach(i => { if (document.activeElement !== i) i.value = buf()[i.dataset.b]; });
+  const ms = [attMsg, saveMsg].filter(Boolean); $('msg').hidden = !ms.length; $('msg').textContent = ms.join('　');
+  const fs = calc.facs.filter(f => !f.isRepeat), f1 = x => Math.round(x * 10) / 10;
+  $('avg').innerHTML = `<table><thead><tr><th>同じ曜日の平均</th>${[1,2,3,4,5].map(w => `<th>${DOW[w]}</th>`).join('')}</tr></thead><tbody>${fs.map(f => `<tr><td>${esc(f.name)}</td>${[1,2,3,4,5].map(w => { const a = calc.average(f, w); return `<td>${a.n ? `昼 ${f1(a.l)}　夕 ${f1(a.d)}` : '—'}</td>`; }).join('')}</tr>`).join('')}<tr><td>給食</td>${[1,2,3,4,5].map(w => { const a = calc.kyuAvg(w); return `<td>${a == null ? '—' : f1(a)}</td>`; }).join('')}</tr></tbody></table>`;
+}
+function cell(x, today) {
+  const n = +x.date.slice(8), row = (k, c) => `<span class="r ${c}${x[k].v ? '' : ' zero'}"><i>${NAMES[k]}</i><b>${x[k].v == null ? '—' : x[k].v}</b><em>${x[k].fix ? '手直し' : ''}</em></span>`;
+  const note = x.closed ? 'お弁当お休み（' + x.closed + '）' : [x.holiday ? '祝日' : '', x.none.length ? 'いらない：' + x.none.join('・') : ''].filter(Boolean).join('　');
+  return `<button class="day${x.past ? ' past' : ''}${x.date === today ? ' today' : ''}" data-d="${x.date}"><span class="dt">${n}<span class="wd">（${DOW[dowOf(x.date)]}）</span><small>${x.date === today ? 'きょう' : ''}${x.past ? ' 実績' : ''}</small></span><span class="rows">${row('lunch','l')}${row('dinner','d')}${row('kyu','k')}</span>${note ? `<span class="note">${esc(note)}</span>` : ''}</button>`;
+}
+function openDay(date) {
+  const x = calc.day(date, buf(), CONF.over), f1 = v => Math.round(v * 10) / 10, b = buf(), a = calc.kyuAvg(dowOf(date));
+  const add = k => x.past || x.base[k] < 1e-9 || (x.settled && k !== 'kyu') ? '' : `＋${b[k]}`;
+  $('dlg').innerHTML = `<h3>${+date.slice(5,7)}月${+date.slice(8)}日（${DOW[dowOf(date)]}）</h3>
+    <table><thead><tr><th>お弁当</th><th>昼</th><th>夕</th><th></th></tr></thead><tbody>${x.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${f1(r.l)}</td><td>${f1(r.d)}</td><td>${r.how}</td></tr>`).join('')}
+    <tr class="tot"><td>合計</td><td>${x.auto.lunch}</td><td>${x.auto.dinner}</td><td>${add('lunch') || add('dinner') ? `${f1(x.base.lunch)}${add('lunch')} ／ ${f1(x.base.dinner)}${add('dinner')}` : ''}</td></tr></tbody></table>
+    <p class="avg">給食：${x.base.kyu == null ? '読めていません' : `${x.past ? '食べた人' : '出勤予定'} ${x.base.kyu}人${add('kyu')}`}${a != null ? `（この曜日の最近の平均 ${f1(a)}人）` : ''}</p>
+    ${x.past ? '<div class="act" style="margin-top:16px"><button class="btn" data-x>閉じる</button></div>' : `<p style="margin-top:18px;font-weight:700">数を直す</p><p class="avg" style="margin:0 0 8px">空欄にすると、自動の数に戻ります</p>
+    <div class="fix">${Object.keys(NAMES).map(k => `<label>${NAMES[k]}<input type="number" min="0" max="999" inputmode="numeric" data-k="${k}" value="${x[k].fix ? x[k].v : ''}" placeholder="${x.auto[k] ?? ''}"></label>`).join('')}</div>
+    <div class="act"><button class="btn" data-x>やめる</button><button class="btn pri" data-ok>決める</button></div>`}`;
+  const q = s => $('dlg').querySelector(s);
+  q('[data-x]').onclick = () => $('dlg').close();
+  if (q('[data-ok]')) q('[data-ok]').onclick = () => {
+    const o = {}; $('dlg').querySelectorAll('[data-k]').forEach(i => { if (i.value !== '') o[i.dataset.k] = Math.min(999, Math.max(0, Math.round(+i.value) || 0)); });
+    $('dlg').close(); store('over/' + date, Object.keys(o).length ? o : null);
+  };
+  $('dlg').showModal();
+}
+// 保存：画面の数はすぐ変え、保存できなければ知らせる
+function store(path, val) {
+  const [a, b] = path.split('/'); CONF[a] = { ...(CONF[a] || {}) }; if (val === null) delete CONF[a][b]; else CONF[a][b] = val;
+  render(); if (DEMO) return;
+  firebase.database().ref(NODE + '/' + path).set(val).then(() => { if (saveMsg) { saveMsg = ''; render(); } })
+    .catch(() => { saveMsg = '保存できませんでした。ページを読み直して、もう一度ためしてください。'; render(); });
+}
+$('cal').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) openDay(b.dataset.d); });
+document.querySelectorAll('[data-b]').forEach(i => i.addEventListener('change', () => { const v = i.value === '' ? NaN : Math.round(+i.value); if (v >= 0 && v <= 99) store('buf/' + i.dataset.b, v); else render(); }));
+const move = n => { const [y, m] = ym.split('-').map(Number); ym = toStr(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
+$('prev').onclick = () => move(-1); $('next').onclick = () => move(1); $('now').onclick = () => { ym = toStr(new Date()).slice(0, 7); render(); };
+$('print').onclick = () => window.print(); $('out').onclick = () => window.SoukeikaiGate && SoukeikaiGate.logout();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+/* ── 読みこみ ── */
+const fail = t => { $('app').hidden = true; $('wait').hidden = false; $('wait').textContent = t; };
+const show = () => { booted = true; $('wait').hidden = true; $('app').hidden = false; render(); };
+function start(user) {
+  $('who').textContent = user?.name ? `${user.name}` : '';
+  if (DEMO) { $('demo').hidden = false; Object.assign(D, demoData()); return show(); }
+  if (!(user.admin || USE_DEPTS.some(d => String(user.dept || '').includes(d)))) return fail('この画面は、サヴァの職員と管理者が使えます。');
+  firebase.initializeApp({ apiKey: FB_WEB_KEY, authDomain: FB_AUTH_DOMAIN, databaseURL: FB_DB_URL });
+  fbSignIn().then(listen).catch(e => { console.warn(e); fail('データの置き場所に入れませんでした。ページを読み直すか、ログインし直してください。'); });
+  loadAttendance();
+}
+// 名簿確認でもらった Google の証明書を Firebase にも渡す（社内販売と同じ。ログインは1回のまま）
+function fbSignIn() {
+  const auth = firebase.auth();
+  return new Promise(r => { const off = auth.onAuthStateChanged(u => { off(); r(u); }); }).then(cur => {
+    const tok = SoukeikaiGate.credential(), gid = tok ? googleId(tok) : '', fid = cur?.providerData?.find(p => p.providerId === 'google.com')?.uid || '';
+    if (cur && (!gid || fid === gid)) return;
+    if (!tok) { SoukeikaiGate.logout(); return new Promise(() => {}); }
+    return auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));
+  });
+}
+function googleId(tok) { try { return JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch (_) { return ''; } }
+function listen() {
+  const db = firebase.database(), need = { orders: 'orders', templates: 'templates', schedules: 'personal_schedules', facs: 'settings/facilities', members: 'settings/members', personal: 'settings/personal_orders', closed: 'settings/closed_days', conf: NODE };
+  const left = new Set(Object.keys(need));
+  Object.entries(need).forEach(([k, p]) => {
+    let ref = db.ref(p); if (k === 'orders') ref = ref.orderByKey().startAt(addDays(toStr(new Date()), -200));
+    ref.on('value', s => { if (k === 'conf') CONF = s.val() || {}; else D[k] = s.val() || {}; left.delete(k); if (!left.size) booted ? render() : show(); },
+      e => { console.warn(p, e); fail('お弁当アプリの注文を読めませんでした。ページを読み直してください。'); });
+  });
+}
+// 出欠アプリの受付係から、予定と記録を読む（書きこみはしない。画面を閉じたら残らない）
+async function loadAttendance() {
+  try {
+    const r = await (await fetch(ATT_URL, { method: 'POST', body: JSON.stringify({ action: 'load', credential: SoukeikaiGate.credential() }) })).json();
+    if (!r.ok) throw new Error(r.reason);
+    const A = {}; ['fa_members', 'fa_weeklyplan', 'fa_records', 'fa_planoverrides', 'fa_openoverrides', 'fa_leaves'].forEach(s => { A[s] = {}; Object.entries(r.flat[s] || {}).forEach(([k, v]) => { A[s][k] = JSON.parse(v); }); });
+    D.att = A; attMsg = '';
+  } catch (e) { console.warn(e); attMsg = '給食の人数を、出欠アプリから読めませんでした。ページを読み直してください。'; }
+  render();
+}
+
+/* ── 見本（すべて架空） ── */
+function demoData() {
+  const t = toStr(new Date()), orders = {}, z = (s, r, l) => ({ s, r, l }), next = ym;
+  for (let i = -70; i < 0; i++) { const k = addDays(t, i), w = dowOf(k); if (!w || w === 6) continue;
+    orders[k] = { '見本A': { lunch: z(1, 5 + (i % 3 ? 0 : 1), 1), dinner: z(0, 8 - (i % 4 ? 0 : 1), 1) } }; if (w % 2 === 0) orders[k]['見本B'] = { lunch: z(2, 4, 2 + (i % 5 ? 0 : 1)), dinner: z(0, 0, 0) }; }
+  const wd = []; for (let k = next + '-01'; k.slice(0, 7) === next; k = addDays(k, 1)) if (dowOf(k) % 6 && k > t) wd.push(k);
+  if (wd[2]) orders[wd[2]] = { '見本A': { none: true } };
+  const mem = {}, plan = {}, m2 = {}; for (let i = 0; i < 24; i++) { mem['m' + i] = { id: 'm' + i }; plan['m' + i] = {}; [1,2,3,4,5].forEach(w => { if ((i + w) % 6) plan['m' + i][w] = { pattern: 'full' }; }); } for (let i = 0; i < 6; i++) m2['h' + i] = {};
+  return { orders, facs: [{ name: '見本A', orderDays: [1,2,3,4,5] }, { name: '見本B', orderDays: [2,4] }, { name: '見本ホーム', isRepeat: true }], templates: { '見本ホーム': { days: [3,4], serves_lunch: false } }, members: { '見本ホーム': m2 },
+    personal: { p1: { serves_lunch: true, days: [1,2,3,4,5] } }, schedules: {}, closed: wd[5] ? { [wd[5]]: '見本のお休み' } : {}, att: { fa_members: mem, fa_weeklyplan: plan } };
+}
+
+if (window.SoukeikaiGate) SoukeikaiGate.ready.then(start);
+else if (IS_LOCAL) start(null);
+else fail('ログインの部品を読みこめませんでした。ページを読み直してください。');
+</script>
+</body>
+</html>
